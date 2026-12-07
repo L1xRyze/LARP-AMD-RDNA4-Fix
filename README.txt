@@ -1,41 +1,137 @@
-larp (release build) for GTA VI, Xbox Series files.
+# LARP AMD 4.5.1 — Unofficial RDNA 4 Fix
 
-1. configure.cmd   once: asks for the game's folder (the one with game_scarlett_master.exe).
-                   Run it again to change it.
-2. launcher.cmd    a window with three tabs: Settings (console, frame rate, mouse and keyboard,
-                   Anti-Lag 2), Troubleshooting (only when something goes wrong) and Controls
-                   (the keys of bindings.ini). Then Start game. It writes options.ini.
-   series-x.cmd    starts the game without the window; it sees an Xbox Series X.
-   series-s.cmd    the same, as an Xbox Series S.
-                   Either keeps the intro video with -Intro: series-x.cmd -Intro
+An unofficial community fix for **LARP AMD 4.5.1**, designed to address shader and pipeline compilation crashes on AMD RDNA 4 graphics cards (Radeon RX 9000 series).
 
-options.ini        the frame-rate cap and the game's budget for streamed textures (lower it for a
-                   card whose memory fills); read at each launch, the file explains each line.
+**Tested GPU:** AMD Radeon RX 9060 XT 16GB  
+**LARP version:** AMD 4.5.1  
+**Operating system:** Windows 11 x64  
+**Driver:** AMD Adrenalin 32.0.32029.2010
 
-Gamepads: Xbox pads, and DualShock 4 and DualSense pads over USB or Bluetooth.
+> ⚠️ This is an unofficial modified build. It is not developed, endorsed, or maintained by the official LARP developers.
 
-In the game: F9 shows the performance panel (frame rate and time, memory); F10 the settings menu:
-the upscaler (DLSS or FSR) with its mode and sharpening, frame generation (by DLSS or FSR),
-Reflex and AMD Anti-Lag 2, kept for the next launch.
-Intel XeSS frame generation is chosen in the launcher (Settings, Frame generation); its first start
-downloads Intel's XeSS SDK once (77 MB) into bin\xess.
+## Table of Contents
 
-What runs write stays here: cache\ (translated shaders, made during the first runs, so the first
-loads are slow), data\ (the game's saves and settings), logs\play.log. To hand on a problem:
-logs\play.log. bin\ is the program; BUILD.txt says which build it is.
+- [The Problem](#the-problem)
+- [Technical Details](#technical-details)
+- [Download and Installation](#download-and-installation)
+- [Updating an Existing Installation](#updating-an-existing-installation)
+- [First Launch](#first-launch)
+- [Compatibility and Testing](#compatibility-and-testing)
+- [Reporting Issues](#reporting-issues)
+- [Credits and License](#credits-and-license)
 
-To update: unpack the new package into a new folder and move data\ (and cache\, game-dir.txt) over;
-options.ini comes with the package, so set your values again.
+## The Problem
 
-Needs Windows 10/11 x64 and an NVIDIA or AMD card with a current driver. DLSS needs an NVIDIA card;
-on an AMD card the upscaler is FSR. AMD: the first start after an update translates every shader
-again (about 5 minutes on an RX 7800 XT, longer on RX 6000, once).
+On some AMD RDNA 4 graphics cards, particularly Radeon RX 9000 GPUs, LARP AMD 4.5.1 can crash during shader or graphics pipeline compilation.
 
-This build (github.com/iceboerg00/larp-amd)
-- AMD Radeon: a fixed descriptor heap (no black picture), compute programs a 64-lane card
-  refused translated as for 32-lane waves (faces, water), BVH builder fences, and the crash fix
-  for RX 6000 (RDNA 2) "device removed" in the world (heap_first_lane, on for RX 6000).
-- options.ini (or launcher.cmd): wave_lanes, darner_mouse (Darner's 1:1 mouse camera, keys in
-  bindings.ini), gpu_debug, fsr_fg_version, heap_first_lane. F10: Borderless fullscreen. English
-  unless another language is picked in F10. logs\system.log names your card, driver and Windows.
-- Use the whole package: bin\larp.exe goes with the bin\shader-replace of the same package.
+The observed crash:
+
+- **Module:** `amdxc64.dll`
+- **Exception:** `0xC0000005` (Access Violation)
+- **Observed offset:** `0x861b9f`
+
+This can cause the application to close unexpectedly while shaders are being compiled or while the game is loading.
+
+## Technical Details
+
+The fix modifies LARP's DXIL optimizer:
+
+`crates/larp-shader/src/emit/bitcode/opt.rs`
+
+The change prevents an incorrect optimization that merges the index of a non-uniform descriptor heap handle with the index of a uniform handle when both indices have the same value.
+
+The fix was ported to version 4.5.1 from the upstream change:
+
+- [gamingwithhomie/larp PR #1723](https://github.com/gamingwithhomie/larp/pull/1723)
+- [Original LARP AMD repository](https://github.com/iceboerg00/larp-amd)
+
+This is a shader compiler fix. It does not involve GPU overclocking, graphics settings, or AMD driver modifications.
+
+## Download and Installation
+
+1. Open this repository: https://github.com/L1xRyze/LARP-AMD-RDNA4-Fix
+2. Click **Code → Download ZIP**.
+3. Extract the entire archive into a folder of your choice.
+4. Run `configure.cmd`.
+5. Select the game folder containing `game_scarlett_master.exe`.
+6. Run `launcher.cmd`.
+7. Configure your settings and start the game.
+
+You can also launch the game directly:
+
+- `series-x.cmd` — launches using the Xbox Series X profile.
+- `series-s.cmd` — launches using the Xbox Series S profile.
+
+**Important:** Keep `bin\larp.exe` together with the `bin\shader-replace` folder. Both must come from the same package.
+
+## Updating an Existing Installation
+
+If you already have LARP AMD 4.5.1 installed:
+
+1. Back up your existing `bin\larp.exe`.
+2. Download the patched `bin\larp.exe` from this repository.
+3. Replace your existing executable with the patched one.
+
+Do not overwrite your entire existing installation if you want to preserve your settings. Your `options.ini` and `bindings.ini` files may otherwise be replaced.
+
+## First Launch
+
+After installing the fix, LARP may retranslate shaders and rebuild its pipelines.
+
+This is expected because the shader cache depends on the translator's code.
+
+- The first launch may take significantly longer.
+- Avoid interrupting shader compilation.
+- Subsequent launches should reuse the generated cache.
+
+If you previously forced `wave_lanes=32` in `options.ini`, restore it to `default`.
+
+## Compatibility and Testing
+
+| Component | Tested configuration |
+|---|---|
+| GPU | Radeon RX 9060 XT 16GB |
+| Architecture | AMD RDNA 4 |
+| Driver | 32.0.32029.2010 |
+| CPU | Ryzen 7 7800X3D |
+| OS | Windows 11 x64, build 26300 |
+| LARP | AMD 4.5.1 |
+
+The patched executable was locally compiled on December 7, 2026, from upstream commit `f074d77`.
+
+**SHA-256 of the patched executable:**
+
+`cc42a990904a6df7a70b89c63437825644719757631905f9479ee4b990bb7793`
+
+Other GPUs, including RX 9070, RX 9070 XT, RX 7000 and RX 6000 series, have not been validated with this build.
+
+Compatibility with other graphics cards is therefore not guaranteed.
+
+## Reporting Issues
+
+If you still experience crashes or graphical problems, please [open a GitHub issue](https://github.com/L1xRyze/LARP-AMD-RDNA4-Fix/issues).
+
+Please include:
+
+- Exact GPU model.
+- AMD driver version.
+- CPU and Windows version.
+- When the issue occurs.
+- `logs\play.log`, if available.
+- Crash error code or affected module.
+
+Feedback from users with other RDNA 4 graphics cards is especially valuable.
+
+## Credits and License
+
+- **LARP AMD:** [iceboerg00/larp-amd](https://github.com/iceboerg00/larp-amd)
+- **Reference fix:** [gamingwithhomie/larp#1723](https://github.com/gamingwithhomie/larp/pull/1723)
+- **Source project license:** GPL-3.0-or-later.
+
+This repository is an unofficial community adaptation intended to document and share the RDNA 4 fix. It is not affiliated with the game developers, AMD, or the official LARP maintainers.
+
+Third-party components remain subject to their respective licenses.
+
+---
+
+**If this fix works for you, please share your GPU model, driver version and results. Your feedback can help validate compatibility with additional graphics cards.**
