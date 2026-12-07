@@ -1,0 +1,58 @@
+name: Crash or bug report
+description: The game crashes, shows something wrong, or does not start.
+title: "[BUG] "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please provide as much information as possible.
+
+  - type: input
+    id: gpu
+    attributes:
+      label: Graphics card
+      placeholder: AMD Radeon RX 9060 XT
+    validations:
+      required: true
+
+  - type: input
+    id: driver
+    attributes:
+      label: Graphics driver
+      placeholder: AMD Adrenalin 32.0.32029.2010
+    validations:
+      required: true
+
+  - type: input
+    id: cpu
+    attributes:
+      label: CPU
+      placeholder: AMD Ryzen 7 7800X3D
+
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: Windows 11 Pro
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Description
+      description: Explain what happens and when the problem occurs.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs and error messages
+      description: Paste relevant logs or error codes.
+      render: text
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: Additional information
