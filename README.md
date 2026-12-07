@@ -1,10 +1,10 @@
 # LARP AMD 4.5.1 — RDNA 4 Fix
 
-An unofficial patched build of LARP AMD 4.5.1 addressing AMD RDNA 4 shader compilation crashes.
+An unofficial patched build of LARP AMD 4.5.1 that fixes a crash of AMD Radeon RX 9000 (RDNA 4) cards while shaders and pipelines are compiled.
 
-This project provides a modified executable and the complete runtime package required to run LARP.
-
-> **Important:** This is an unofficial community fix. It is not affiliated with or endorsed by AMD, the game developers, or the original LARP maintainers.
+> **Important:** This is an unofficial community fix. It is not affiliated with or endorsed by AMD, the game developers, or the LARP AMD maintainers.
+>
+> **Tested only on an RX 9060 XT 16 GB.** Other RX 9000 cards have not been validated yet.
 
 ---
 
@@ -12,182 +12,125 @@ This project provides a modified executable and the complete runtime package req
 
 | Resource | Description |
 |---|---|
-| [Build Information](BUILD.txt) | Patch details, compiler information, source commit and SHA-256 |
+| [Latest release](https://github.com/L1xRyze/LARP-AMD-RDNA4-Fix/releases/latest) | Download the ready-to-run package |
+| [BUILD.txt](BUILD.txt) | Patch details, compiler, source commit, SHA-256 (English and French) |
+| [rdna4-fix.diff](rdna4-fix.diff) | The source change (apply on `iceboerg00/larp-amd` commit `f074d77`) |
+| [LICENSE](LICENSE) | GNU GPL version 3 (the project is GPL-3.0-or-later) |
 | [Original LARP AMD](https://github.com/iceboerg00/larp-amd) | Upstream project |
-| [Reference Fix — PR #1723](https://github.com/gamingwithhomie/larp/pull/1723) | Original optimizer correction |
-| [Issue #371](https://github.com/iceboerg00/larp-amd/issues/371) | Related AMD RDNA 4 crash report |
-| [GitHub Issues](https://github.com/L1xRyze/LARP-AMD-RDNA4-Fix/issues) | Report problems with this build |
-
----
-
-## Overview
-
-| Component | Configuration |
-|---|---|
-| LARP version | AMD 4.5.1 |
-| Target GPUs | AMD RDNA 4 — Radeon RX 9000 |
-| Tested GPU | Radeon RX 9060 XT 16GB |
-| CPU | Ryzen 7 7800X3D |
-| Driver | Adrenalin 32.0.32029.2010 |
-| OS | Windows 11 x64 |
-| Build date | December 7, 2026 |
+| [Reference fix — PR #1723](https://github.com/gamingwithhomie/larp/pull/1723) | Original optimizer correction |
+| [larp-amd#371](https://github.com/iceboerg00/larp-amd/issues/371) | Write-up of the RDNA 4 crash and of this fix |
+| [larp-amd#377](https://github.com/iceboerg00/larp-amd/issues/377) | Announcement and test reports |
+| [Issues](https://github.com/L1xRyze/LARP-AMD-RDNA4-Fix/issues) | Report problems with this build |
 
 ---
 
 ## The Problem
 
-Some AMD RDNA 4 graphics cards can experience crashes during shader or graphics pipeline compilation.
+On Radeon RX 9000 cards, LARP AMD 4.5.1 can close itself while it builds pipelines, within the first minutes after start, with exit code `-1073741819`. `logs\play.log` and `data\7952987A\crashes.log` show:
 
-Observed crash:
+```text
+larp: unhandled exception 0xc0000005 at amdxc64.dll+0x861b9f (read 0x8: nothing mapped there)
+```
 
-| Field | Value |
-|---|---|
-| Module | `amdxc64.dll` |
-| Exception | `0xC0000005` |
-| Offset | `0x861b9f` |
+Clearing the shader cache does not help.
 
-The crash can occur during shader compilation or game startup.
+**Cause:** LARP's DXIL optimizer merged two equal descriptor heap indices, one used by a handle marked non-uniform and one used by a uniform handle, in one compute program (`#c1eee35dbc50a9ef`). The DXIL is valid, but AMD's shader compiler (`amdxc64.dll`) crashes on it. The patch keeps the two indices apart. Nothing is turned off.
 
-## Quick Start
+---
 
-> **Important:** This repository contains the complete LARP runtime package. Do not extract only `larp.exe` into an empty folder.
+## Quick Start (new installation)
 
-1. Download the repository using **Code → Download ZIP**.
+1. Download `larp-amd-4.5.1-rdna4-fix-v1.0.1.zip` from the [latest release](https://github.com/L1xRyze/LARP-AMD-RDNA4-Fix/releases/latest). Do not use **Code → Download ZIP**.
 2. Extract the archive.
-3. Run `configure.cmd`.
-4. Select the game folder containing `game_scarlett_master.exe`.
-5. Run `launcher.cmd`.
-6. Configure your settings and launch the game.
+3. Run `configure.cmd` and select the game folder containing `game_scarlett_master.exe`.
+4. Run `launcher.cmd`, or start directly with `series-x.cmd` / `series-s.cmd`.
 
-### Direct launch
+Keep the whole package together (`bin\larp.exe`, `bin\shader-replace`, the other files of `bin\`). Do not mix files from different LARP packages.
 
-| Script | Profile |
-|---|---|
-| `series-x.cmd` | Xbox Series X |
-| `series-s.cmd` | Xbox Series S |
+## Existing 4.5.1 installation
 
-Keep the entire package together, especially:
+1. Close the game.
+2. Rename your `bin\larp.exe` to `larp.exe.4.5.1-original` (your backup).
+3. Copy the patched `bin\larp.exe` from the release into your `bin` folder.
+4. Check it (next section).
 
-- `bin\larp.exe`
-- `bin\shader-replace`
-- Other runtime dependencies inside `bin\`
+Do not extract the whole package over your installation: `options.ini` and `bindings.ini` would be replaced. Saves and settings are not touched.
 
-Do not mix files from different LARP packages.
+## Check the executable
 
----
+```powershell
+Get-FileHash .\bin\larp.exe -Algorithm SHA256
+```
 
-## Fast Self-Diagnosis
-
-| Symptom | Explanation |
-|---|---|
-| `0xC0000005` in `amdxc64.dll` | AMD shader compiler crash addressed by this patch |
-| Crash during first shader compilation | Check whether the patched executable is installed correctly |
-| Missing replacement shaders | Make sure `larp.exe` is inside the complete runtime package |
-| Long first launch | Shader translation and pipeline cache regeneration may be required |
-
-If the crash persists, collect the logs before reporting the issue.
-
----
-
-## Technical Details
-
-The patch modifies the DXIL optimizer:
-
-`crates/larp-shader/src/emit/bitcode/opt.rs`
-
-It prevents an incorrect optimization that merges a non-uniform descriptor heap handle index with an equal uniform handle index.
-
-The correction is based on:
-
-- [gamingwithhomie/larp — PR #1723](https://github.com/gamingwithhomie/larp/pull/1723)
-- Original AMD implementation: [iceboerg00/larp-amd](https://github.com/iceboerg00/larp-amd)
-
-The patched executable was compiled from upstream commit `f074d77`.
-
----
-
-## Existing Installation
-
-If you already have LARP AMD 4.5.1 installed:
-
-1. Back up your existing `bin\larp.exe`.
-2. Replace it with the patched executable.
-3. Keep your existing configuration files.
-
-Do not overwrite your entire installation if you want to preserve `options.ini` and `bindings.ini`.
-
----
-
-## First Launch and Shader Cache
-
-The first launch after applying the patch may take longer than usual.
-
-LARP may need to:
-
-- Retranslate shaders.
-- Rebuild graphics pipelines.
-- Regenerate its shader cache.
-
-Do not interrupt this process.
-
-If `wave_lanes=32` was previously forced in `options.ini`, restore the default value.
-
----
-
-## Compatibility
-
-**Confirmed test configuration:**
-
-- AMD Radeon RX 9060 XT 16GB
-- AMD Adrenalin 32.0.32029.2010
-- AMD Ryzen 7 7800X3D
-- Windows 11 x64
-
-Other Radeon RX 9000 cards have not yet been independently validated with this build.
-
-Compatibility with other GPUs is not guaranteed.
-
-## File Verification
-
-Patched executable SHA-256:
+Expected:
 
 ```text
 CC42A990904A6DF7A70B89C63437825644719757631905F9479EE4B990BB7793
 ```
 
-Verify using PowerShell:
+---
+
+## First Launch
+
+Because the shader translator changed, LARP translates every shader again and builds every pipeline again, once. This took about 18 minutes on the tested RX 9060 XT; later starts take seconds. The game may stay on its start screen meanwhile: this is expected. You do not need to delete the cache.
+
+If you had set `wave_lanes = 32` in `options.ini` as a workaround, set it back to `default`.
+
+---
+
+## Fast Self-Diagnosis
+
+| What you see | What it means |
+|---|---|
+| `0xc0000005 at amdxc64.dll+0x861b9f`, and `crashes.log` shows `larp.exe+0x3f58f6`, `+0x3b5320`, `+0x3ee1e3`, `+0x337e08` | These are addresses of the **original** 4.5.1 `larp.exe`: the patched executable is not the one that ran. Check the SHA-256 above. |
+| `0xc0000005 at amdxc64.dll+0x861b9f` with the patched executable (SHA-256 checked) | Not expected: please open an issue with your logs. |
+| A crash at an address in `larp.exe` itself | A different problem: please report it with `crashes.log`. |
+| Long first launch | Normal: shaders and pipelines are rebuilt once. |
+
+---
+
+## Compatibility
+
+| Card | Status |
+|---|---|
+| RX 9060 XT 16 GB, Adrenalin 32.0.32029.2010, Windows 11 | Tested: the crash is gone; all 25,697 pipelines of the game build offline; first start and a 50-minute session without a recorded crash |
+| RX 9070 / 9070 XT | Not validated yet. The first RX 9070 XT report in larp-amd#377 was made with the original `larp.exe`, so it does not tell whether the patch works there |
+| RX 7000, RX 6000, NVIDIA | Not tested |
+
+This fix does not address DXGI errors (`0x887A0004`, `0x887A0001`), device-removed crashes or other GPU problems.
+
+---
+
+## Source, building and license
+
+The patched `larp.exe` is built from [iceboerg00/larp-amd](https://github.com/iceboerg00/larp-amd) commit `f074d77` (tag `v2026.12.06-amd-4.5.1`) plus [`rdna4-fix.diff`](rdna4-fix.diff), which changes one file: `crates/larp-shader/src/emit/bitcode/opt.rs`.
 
 ```powershell
-Get-FileHash ".\bin\larp.exe" -Algorithm SHA256
+git clone https://github.com/iceboerg00/larp-amd
+cd larp-amd
+git checkout f074d77
+git apply path\to\rdna4-fix.diff
+cargo build --release -p larp --locked
 ```
+
+Built with Rust 1.98.1 and MSVC on Windows x64. The project is licensed under GPL-3.0-or-later ([LICENSE](LICENSE)). Third-party components in `bin\` remain under their own licenses.
 
 ---
 
 ## Reporting Bugs
 
-If you experience a crash or unexpected behavior, open a [GitHub Issue](https://github.com/L1xRyze/LARP-AMD-RDNA4-Fix/issues).
+Open an [issue](https://github.com/L1xRyze/LARP-AMD-RDNA4-Fix/issues) with:
 
-Please include:
+- GPU model, driver version, CPU, Windows version;
+- the SHA-256 of `bin\larp.exe` (command above);
+- `data\7952987A\crashes.log` and `logs\play.log`.
 
-- GPU model
-- Driver version
-- CPU
-- Windows version
-- Error code and affected module
-- `logs\play.log`, if available
-
-Testing feedback from other RDNA 4 users is welcome.
+`play.log` is written anew at every start: copy it before you start the game again.
 
 ---
 
-## Credits and License
+## Credits
 
-- [iceboerg00/larp-amd](https://github.com/iceboerg00/larp-amd) — Original LARP AMD project and maintenance.
+- [iceboerg00/larp-amd](https://github.com/iceboerg00/larp-amd) — LARP AMD project and maintenance.
 - [gamingwithhomie/larp#1723](https://github.com/gamingwithhomie/larp/pull/1723) — Original DXIL optimizer fix.
-- **L1xRyze** — RDNA4 patch integration, compilation, packaging, and testing of the unofficial community build.
-
-The upstream source project is licensed under GPL-3.0-or-later. Third-party components remain subject to their respective licenses.
-
----
-
-**Community testing is welcome.** Please share your GPU and driver version if you successfully use this fix.
+- **L1xRyze** — RDNA 4 patch integration, build, packaging and testing of this community build.

@@ -1,5 +1,46 @@
-﻿larp.exe : version corrigée, compilée le 2026-12-07 sur une copie locale de github.com/iceboerg00/larp-amd,
-commit f074d77 (tag v2026.12.06-amd-4.5.1), avec une seule modification locale (non publiée sur GitHub) :
+﻿LARP AMD 4.5.1 - unofficial RDNA 4 fix - package v1.0.1
+https://github.com/L1xRyze/LARP-AMD-RDNA4-Fix
+
+[English]
+
+bin\larp.exe: patched build, compiled on 2026-12-07 from github.com/iceboerg00/larp-amd, commit f074d77
+(tag v2026.12.06-amd-4.5.1), with a single change, given in rdna4-fix.diff (in this ZIP):
+  crates/larp-shader/src/emit/bitcode/opt.rs: the DXIL optimizer no longer merges the index of a non-uniform
+  descriptor heap handle with an equal index of a uniform handle. Fixes the 0xC0000005 crash in
+  amdxc64.dll+0x861b9f while pipelines are built on Radeon RX 9000 (RDNA 4). Port to 4.5.1 of gamingwithhomie/larp#1723.
+Windows x64, Rust 1.98.1, MSVC, cargo build --release -p larp --locked.
+SHA-256 of bin\larp.exe: cc42a990904a6df7a70b89c63437825644719757631905f9479ee4b990bb7793
+
+Tested only on an AMD Radeon RX 9060 XT 16 GB, driver Adrenalin 32.0.32029.2010, Windows 11 build 26300.
+Not tested on other cards (RX 9070 / 9070 XT, RX 7000, RX 6000, NVIDIA).
+
+Differences from the official package larp-amd-fix-4.5.1.zip
+(SHA-256 4e53c149008976c042e50523ddd2226dab8c53d5c9bbee5860608b21efe314fe):
+  - bin\larp.exe replaced (above);
+  - bin\dlss removed (NVIDIA DLSS, not used on an AMD card);
+  - added: this BUILD.txt, rdna4-fix.diff (the source change) and LICENSE (GNU GPL version 3).
+Every other file is the official package's, unchanged.
+
+First start: every shader is translated again and every pipeline is built again (the cache is keyed by the
+translator's code): about 15 to 20 minutes on the tested card. This is normal and happens once. If wave_lanes
+was set to 32 in options.ini, set it back to default.
+
+Updating an existing 4.5.1 installation: copy only bin\larp.exe over the old one, after keeping a copy of it.
+Do not extract the whole ZIP over it: options.ini and bindings.ini would be replaced by the original ones.
+
+Checking: Get-FileHash .\bin\larp.exe -Algorithm SHA256 must give the SHA-256 above. If the game still crashes
+in amdxc64.dll and data\7952987A\crashes.log shows larp.exe+0x3f58f6, +0x3b5320, +0x3ee1e3 and +0x337e08,
+the original 4.5.1 larp.exe is the one that ran, not this one.
+
+Building from source: git clone https://github.com/iceboerg00/larp-amd, git checkout f074d77,
+git apply rdna4-fix.diff, cargo build --release -p larp --locked (Rust 1.98.1, Windows, MSVC).
+
+License: GPL-3.0-or-later (LICENSE). Source: commit f074d77 above and rdna4-fix.diff.
+
+[Français]
+
+bin\larp.exe : version corrigée, compilée le 2026-12-07 depuis github.com/iceboerg00/larp-amd, commit f074d77
+(tag v2026.12.06-amd-4.5.1), avec une seule modification, donnée dans rdna4-fix.diff (dans ce ZIP) :
   crates/larp-shader/src/emit/bitcode/opt.rs : l'optimiseur DXIL ne fusionne plus l'index d'un handle de tas
   non-uniform avec un index égal d'un handle uniform. Corrige le crash 0xC0000005 dans amdxc64.dll+0x861b9f
   pendant la compilation des pipelines sur Radeon RX 9000 (RDNA 4). Portage sur 4.5.1 de gamingwithhomie/larp#1723.
@@ -9,22 +50,28 @@ SHA-256 de bin\larp.exe : cc42a990904a6df7a70b89c63437825644719757631905f9479ee4
 Testé uniquement sur une AMD Radeon RX 9060 XT 16 Go, pilote Adrenalin 32.0.32029.2010, Windows 11 build 26300.
 Non testé sur les autres cartes (RX 9070 / 9070 XT, RX 7000, RX 6000, NVIDIA).
 
-Différences avec le paquet officiel larp-amd-fix-4.5.1.zip
-(SHA-256 4e53c149008976c042e50523ddd2226dab8c53d5c9bbee5860608b21efe314fe) :
+Différences avec le paquet officiel larp-amd-fix-4.5.1.zip (SHA-256 ci-dessus) :
   - bin\larp.exe remplacé (ci-dessus) ;
   - bin\dlss retiré (DLSS de NVIDIA, inutilisé sur une carte AMD) ;
-  - ce fichier BUILD.txt.
+  - ajoutés : ce fichier BUILD.txt, rdna4-fix.diff (la modification du code source) et LICENSE (GNU GPL version 3).
 Tous les autres fichiers sont ceux du paquet officiel, à l'identique.
 
-Premier lancement : tous les shaders sont retraduits et les pipelines reconstruits (le cache est indexé sur le
-code du traducteur). C'est normal et ne se produit qu'une fois. Si wave_lanes avait été passé à 32 dans
-options.ini, le remettre à default.
+Premier lancement : tous les shaders sont retraduits et tous les pipelines reconstruits (le cache est indexé sur
+le code du traducteur) : environ 15 à 20 minutes sur la carte testée. C'est normal et ne se produit qu'une fois.
+Si wave_lanes avait été passé à 32 dans options.ini, le remettre à default.
 
 Mise à jour d'une installation 4.5.1 existante : copier seulement bin\larp.exe par-dessus l'ancien, après en
 avoir gardé une copie. Ne pas extraire tout le ZIP par-dessus : options.ini et bindings.ini seraient remplacés
 par ceux d'origine.
 
-Licence : GPL-3.0-or-later. Source : le commit f074d77 ci-dessus et le correctif rdna4-fix.diff fourni avec ce ZIP.
+Vérification : Get-FileHash .\bin\larp.exe -Algorithm SHA256 doit donner le SHA-256 ci-dessus. Si le jeu plante
+encore dans amdxc64.dll et que data\7952987A\crashes.log montre larp.exe+0x3f58f6, +0x3b5320, +0x3ee1e3 et
++0x337e08, c'est le larp.exe 4.5.1 d'origine qui a tourné, pas celui-ci.
 
-BUILD.txt d'origine :
+Compiler depuis la source : git clone https://github.com/iceboerg00/larp-amd, git checkout f074d77,
+git apply rdna4-fix.diff, cargo build --release -p larp --locked (Rust 1.98.1, Windows, MSVC).
+
+Licence : GPL-3.0-or-later (LICENSE). Source : le commit f074d77 ci-dessus et rdna4-fix.diff.
+
+Original BUILD.txt / BUILD.txt d'origine :
 larp.exe built 2026-12-06 from github.com/iceboerg00/larp-amd, tag v2026.12.06-amd-4.5.1, commit f074d77 (4.5 d4dbf22 + gamingwithhomie/larp v1.1.12-amd RX 6000, water and shadow shader fixes + borderless, bindings.ini and FSR 3.1 fixes, native upscaler mode, card windows kept as in 4.4; Windows x64, Rust 1.98.1, MSVC)
