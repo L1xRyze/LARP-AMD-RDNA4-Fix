@@ -1,4 +1,4 @@
-﻿LARP AMD 4.5.1 - unofficial RDNA 4 fix - package v1.0.1
+﻿LARP AMD 4.5.1 - unofficial RDNA 4 fix - package v1.0.3
 https://github.com/L1xRyze/LARP-AMD-RDNA4-Fix
 
 [English]
@@ -18,6 +18,16 @@ Differences from the official package larp-amd-fix-4.5.1.zip
 (SHA-256 4e53c149008976c042e50523ddd2226dab8c53d5c9bbee5860608b21efe314fe):
   - bin\larp.exe replaced (above);
   - bin\dlss removed (NVIDIA DLSS, not used on an AMD card);
+  - bin\launch.ps1 (used by series-x.cmd, series-s.cmd and the launcher's Start game): one block added, which
+    only prints a warning when Intel XeSS frame generation is on (options.ini xess_fg) while settings.ini names
+    no upscaler of larp's (upscaler = off, or dlss without an NVIDIA card). XeSS then waits forever for frames
+    ("waiting for the upscaler's frames" in F10, "XeSS (waiting)" in F9) and F10's frame generation is ignored.
+    Nothing is changed; fix: F10 > Upscaler: FSR, or xess_fg = off in options.ini to use F10's FSR frame generation;
+  - GPU crash data off by default (v1.0.3): gpu_debug = off in options.ini, bin\launch.ps1 and the launcher
+    (Troubleshooting > GPU crash data). The official 4.5.1 has it on; it adds a marker before each of the game's
+    draws. Measured on the tested card, same save and view, cap 60: 36.3 and 36.6 fps off, 32.0 and 31.5 fps on,
+    about 4.3 ms a frame. Turn it on to report a GPU crash ("device removed"): only then does logs\play.log
+    name the shader, and only then does the RX 6000 world-entry crash fix learn from a crash;
   - added: this BUILD.txt, rdna4-fix.diff (the source change) and LICENSE (GNU GPL version 3).
 Every other file is the official package's, unchanged.
 
@@ -27,6 +37,12 @@ was set to 32 in options.ini, set it back to default.
 
 Updating an existing 4.5.1 installation: copy only bin\larp.exe over the old one, after keeping a copy of it.
 Do not extract the whole ZIP over it: options.ini and bindings.ini would be replaced by the original ones.
+Then set gpu_debug = off in your options.ini (or launcher > Troubleshooting > GPU crash data: Off), which
+v1.0.3 does for a new installation.
+
+Frame rate: the game caps it at 30 unless F10 or the launcher says otherwise (options.ini frame_rate =
+default). On the tested card the game ran at 36 fps once the cap was 60: set a cap of 60 in F10 or the
+launcher if your card has the headroom.
 
 Checking: Get-FileHash .\bin\larp.exe -Algorithm SHA256 must give the SHA-256 above. If the game still crashes
 in amdxc64.dll and data\7952987A\crashes.log shows larp.exe+0x3f58f6, +0x3b5320, +0x3ee1e3 and +0x337e08,
@@ -53,6 +69,18 @@ Non testé sur les autres cartes (RX 9070 / 9070 XT, RX 7000, RX 6000, NVIDIA).
 Différences avec le paquet officiel larp-amd-fix-4.5.1.zip (SHA-256 ci-dessus) :
   - bin\larp.exe remplacé (ci-dessus) ;
   - bin\dlss retiré (DLSS de NVIDIA, inutilisé sur une carte AMD) ;
+  - bin\launch.ps1 (utilisé par series-x.cmd, series-s.cmd et le bouton Start game du launcher) : un bloc ajouté, qui
+    affiche seulement un avertissement quand la génération d'images Intel XeSS est active (options.ini xess_fg) alors
+    que settings.ini ne nomme aucun upscaler de larp (upscaler = off, ou dlss sans carte NVIDIA). XeSS attend alors
+    sans fin (« waiting for the upscaler's frames » dans F10, « XeSS (waiting) » dans F9) et la génération d'images
+    de F10 est ignorée. Rien n'est modifié ; solution : F10 > Upscaler : FSR, ou xess_fg = off dans options.ini
+    pour utiliser la génération d'images FSR de F10 ;
+  - données de crash GPU désactivées par défaut (v1.0.3) : gpu_debug = off dans options.ini, bin\launch.ps1 et le
+    launcher (Troubleshooting > GPU crash data). La 4.5.1 officielle les active ; elles ajoutent un marqueur avant
+    chaque draw du jeu. Mesuré sur la carte testée, même sauvegarde et même vue, limite à 60 : 36,3 et 36,6 FPS sans,
+    32,0 et 31,5 FPS avec, environ 4,3 ms par image. Les activer pour signaler un crash GPU (« device removed ») :
+    c'est seulement alors que logs\play.log nomme le shader et que le correctif RX 6000 de l'entrée dans le
+    monde apprend d'un crash ;
   - ajoutés : ce fichier BUILD.txt, rdna4-fix.diff (la modification du code source) et LICENSE (GNU GPL version 3).
 Tous les autres fichiers sont ceux du paquet officiel, à l'identique.
 
@@ -62,7 +90,12 @@ Si wave_lanes avait été passé à 32 dans options.ini, le remettre à default.
 
 Mise à jour d'une installation 4.5.1 existante : copier seulement bin\larp.exe par-dessus l'ancien, après en
 avoir gardé une copie. Ne pas extraire tout le ZIP par-dessus : options.ini et bindings.ini seraient remplacés
-par ceux d'origine.
+par ceux d'origine. Mettre ensuite gpu_debug = off dans son options.ini (ou launcher > Troubleshooting > GPU
+crash data : Off), ce que la v1.0.3 fait pour une nouvelle installation.
+
+Images par seconde : le jeu les limite à 30 sauf si F10 ou le launcher disent autre chose (options.ini
+frame_rate = default). Sur la carte testée, le jeu tournait à 36 FPS une fois la limite à 60 : mettre une
+limite de 60 dans F10 ou le launcher si la carte a de la marge.
 
 Vérification : Get-FileHash .\bin\larp.exe -Algorithm SHA256 doit donner le SHA-256 ci-dessus. Si le jeu plante
 encore dans amdxc64.dll et que data\7952987A\crashes.log montre larp.exe+0x3f58f6, +0x3b5320, +0x3ee1e3 et
