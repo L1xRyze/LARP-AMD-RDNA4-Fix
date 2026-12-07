@@ -182,8 +182,9 @@ Testing feedback from other RDNA 4 users is welcome.
 
 ## Credits and License
 
-- [iceboerg00/larp-amd](https://github.com/iceboerg00/larp-amd) — Original LARP AMD project.
-- [gamingwithhomie/larp#1723](https://github.com/gamingwithhomie/larp/pull/1723) — Reference optimizer fix.
+- [iceboerg00/larp-amd](https://github.com/iceboerg00/larp-amd) — Original LARP AMD project and maintenance.
+- [gamingwithhomie/larp#1723](https://github.com/gamingwithhomie/larp/pull/1723) — Original DXIL optimizer fix.
+- **L1xRyze** — RDNA4 patch integration, compilation, packaging, and testing of the unofficial community build.
 
 The upstream source project is licensed under GPL-3.0-or-later. Third-party components remain subject to their respective licenses.
 
