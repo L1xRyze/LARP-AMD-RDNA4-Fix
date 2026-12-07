@@ -19,7 +19,7 @@ if (-not (Test-Path $title)) { throw "no game at ${title}: run configure.cmd aga
 
 # options.ini: `key = value` lines, `;` starts a comment. A key left out keeps the value below.
 $ini = Join-Path $here 'options.ini'
-$opt = @{ frame_rate = 'default'; stream_budget = 'default'; wave_lanes = 'default'; darner_mouse = 'default'; fsr_fg_version = 'default'; gpu_debug = 'on'; mesh_counts = 'default'; heap_first_lane = 'default'; audio_gain = 'default'; audio_reverb = 'on'; byte_views = 'default'; shader_replace = 'on' ; pipeline_wait = 'full'; cpu_cores = 'fast'; compile_threads = 'default'; leave_out = 'none'; fg_hudless = 'off'; heap_nonuniform = 'default'; no_live_quads = 'default'; amd_leave_out = 'default'; defer_discards = 'off'; pipeline_hold = 'all'; fg_proxy = 'off'; antilag2 = 'menu'; xess_fg = '2'; game_taa = 'auto' }
+$opt = @{ frame_rate = 'default'; stream_budget = 'default'; wave_lanes = 'default'; darner_mouse = 'default'; fsr_fg_version = 'default'; gpu_debug = 'off'; mesh_counts = 'default'; heap_first_lane = 'default'; audio_gain = 'default'; audio_reverb = 'on'; byte_views = 'default'; shader_replace = 'on' ; pipeline_wait = 'full'; cpu_cores = 'fast'; compile_threads = 'default'; leave_out = 'none'; fg_hudless = 'off'; heap_nonuniform = 'default'; no_live_quads = 'default'; amd_leave_out = 'default'; defer_discards = 'off'; pipeline_hold = 'all'; fg_proxy = 'off'; antilag2 = 'menu'; xess_fg = '2'; game_taa = 'auto' }
 if (Test-Path $ini) {
     foreach ($line in Get-Content $ini) {
         $t = ($line -replace '[;#].*$', '').Trim()
@@ -134,6 +134,28 @@ function Get-Xess {
     } finally { if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue } }
 }
 $xess = $opt['xess_fg'] -ne 'off' -and (Get-Xess)
+# XeSS frame generation takes its frames from larp's upscaler. With the game's own (settings.ini upscaler = off,
+# or dlss on a card without DLSS) it waits for frames that never come, and F10's frame generation entries wait
+# for a run without XeSS. The launcher sets FSR itself, but only when its settings are saved: say it here.
+# (RDNA4-fix package: added; nothing is changed, only said.)
+if ($xess) {
+    $settingsIni = Join-Path $here 'data\7952987A\settings.ini'
+    $upscaler = ''
+    if (Test-Path -LiteralPath $settingsIni) {
+        $line = Get-Content -LiteralPath $settingsIni | Where-Object { $_ -match '^\s*upscaler\s*=' } | Select-Object -Last 1
+        if ($line) { $upscaler = (($line -replace '^\s*upscaler\s*=', '') -replace ';.*$', '').Trim() }
+    }
+    if ($upscaler -eq 'dlss') {
+        # DLSS upscales on an NVIDIA card (the launcher's test of the card's name): no wait there.
+        $nvidia = try { @(Get-CimInstance Win32_VideoController -ErrorAction Stop | Where-Object { $_.Name -match 'NVIDIA|GeForce|RTX|GTX' }).Count -gt 0 } catch { $false }
+        if ($nvidia) { $upscaler = 'dlss (NVIDIA)' }
+    }
+    if ($upscaler -in 'off', 'dlss') {
+        Write-Host "Intel XeSS frame generation is on (options.ini xess_fg = $($opt['xess_fg'])), but the upscaler is $upscaler" -ForegroundColor Yellow
+        Write-Host "  (DLSS needs an NVIDIA card): XeSS gets no frames and waits, and F10's frame generation waits for a run without it." -ForegroundColor Yellow
+        Write-Host "  Pick FSR as upscaler (launcher, or F10 > Upscaler), or set xess_fg = off in options.ini to use F10's FSR frame generation." -ForegroundColor Yellow
+    }
+}
 
 # Only these switches: none taken over from the shell this is started in.
 Get-ChildItem env:LARP_* | ForEach-Object { Remove-Item "env:$($_.Name)" }
@@ -145,6 +167,7 @@ $env:LARP_FSR_PATH = Join-Path $bin 'fsr'
 if ($opt['wave_lanes'] -ne 'default') { $env:LARP_HOST_MAX_WAVE = $opt['wave_lanes'] }
 if ($opt['darner_mouse'] -eq 'on') { $env:LARP_MNK = '1' }
 if ($opt['fsr_fg_version'] -ne 'default') { $env:LARP_FSR_FG_VERSION = $opt['fsr_fg_version'] }
+# RDNA 4 fix package: gpu_debug is off unless options.ini says on (it cost about 13% of the frame rate on an RX 9060 XT).
 if ($opt['gpu_debug'] -eq 'on') { $env:LARP_D3D12_DRED = '1' }
 if ($opt['pipeline_wait'] -ne 'full') { $env:LARP_PIPELINE_WAIT_MS = $opt['pipeline_wait'] }
 if ($opt['cpu_cores'] -ne 'fast') { $env:LARP_CORES = $opt['cpu_cores'] }

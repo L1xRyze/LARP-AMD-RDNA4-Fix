@@ -263,8 +263,8 @@ $y = 12
 (Add-Label 'Change these only to fix a problem, and one at a time. "Auto" is right for most PCs.' $y 10 590 $true).Size = New-Object System.Drawing.Size(590, 32)
 $y += 36
 
-$debug = @(@('On (default)', 'on'), @('Off', 'off'))
-$cDebug = Add-Choice 'GPU crash data' $debug (Index-Of $debug (Get-Opt 'gpu_debug' 'on')) 'Lets the crash fix learn after a "device removed" and names the cause in the log. Costs no measurable fps.'
+$debug = @(@('Off (default)', 'off'), @('On', 'on'))
+$cDebug = Add-Choice 'GPU crash data' $debug (Index-Of $debug (Get-Opt 'gpu_debug' 'off')) 'Lets the crash fix learn after a "device removed" and names the cause in the log. Costs about 13% of the frame rate (RX 9060 XT): turn on only to report a GPU crash.'
 
 $waits = @(@('Full (always right)', 'full'), @('8 ms (smoother)', '8'), @('4 ms (smoothest)', '4'))
 $cWait = Add-Choice 'Pipeline wait' $waits (Index-Of $waits (Get-Opt 'pipeline_wait' 'full')) 'Short stutters while driving: try 8 ms. Something can be missing for one frame.'
